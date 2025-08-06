@@ -18,9 +18,13 @@ class MatchType(str, enum.Enum):
     DOUBLES = "doubles"
 
 class MatchStatus(str, enum.Enum):
-    SCHEDULED = "scheduled"
-    COMPLETED = "completed"
-    DISPUTED = "disputed"
+    REQUESTED = "requested"      # Player 1 requested match with Player 2
+    ACCEPTED = "accepted"        # Player 2 accepted the match request
+    SCHEDULED = "scheduled"      # Match is confirmed and scheduled
+    COMPLETED = "completed"      # Match has been played and scored
+    CANCELLED = "cancelled"      # Match was cancelled by either player
+    REJECTED = "rejected"        # Player 2 rejected the match request
+    DISPUTED = "disputed"        # Score is being disputed
 
 class DisputeStatus(str, enum.Enum):
     OPEN = "open"
@@ -49,6 +53,8 @@ class User(Base):
     player1_matches = relationship("Match", foreign_keys="Match.player1_id", back_populates="player1")
     player2_matches = relationship("Match", foreign_keys="Match.player2_id", back_populates="player2")
     won_matches = relationship("Match", foreign_keys="Match.winner_id", back_populates="winner")
+    cancelled_matches = relationship("Match", foreign_keys="Match.cancelled_by_id", back_populates="cancelled_by")
+    won_matches = relationship("Match", foreign_keys="Match.winner_id", back_populates="winner")
     scores_reported = relationship("Score", back_populates="reporter")
     disputes_filed = relationship("Dispute", back_populates="disputing_player")
     rankings = relationship("Ranking", back_populates="player")
@@ -59,9 +65,12 @@ class League(Base):
     
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name = Column(String, nullable=False)
+    description = Column(Text)
     city = Column(String, nullable=False)
     season_start = Column(DateTime(timezone=True))
     season_end = Column(DateTime(timezone=True))
+    registration_deadline = Column(DateTime(timezone=True))
+    max_players_per_division = Column(Integer, default=16)
     registration_fee = Column(Float, default=50.0)
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
@@ -91,22 +100,30 @@ class Match(Base):
     
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     division_id = Column(UUID(as_uuid=True), ForeignKey("divisions.id"), nullable=False)
-    player1_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
-    player2_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    player1_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)  # Requester
+    player2_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)  # Requested player
     match_type = Column(Enum(MatchType), default=MatchType.SINGLES)
-    scheduled_date = Column(DateTime(timezone=True))
-    status = Column(Enum(MatchStatus), default=MatchStatus.SCHEDULED)
+    proposed_date = Column(DateTime(timezone=True))  # Date proposed by player1
+    scheduled_date = Column(DateTime(timezone=True))  # Final agreed date
+    location_address = Column(String)  # Address where match will be played
+    location_notes = Column(Text)  # Additional location details
+    status = Column(Enum(MatchStatus), default=MatchStatus.REQUESTED)
     winner_id = Column(UUID(as_uuid=True), ForeignKey("users.id"))
     score = Column(Text)
     is_playoff = Column(Boolean, default=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+    accepted_at = Column(DateTime(timezone=True))  # When player2 accepted
     completed_at = Column(DateTime(timezone=True))
+    cancelled_at = Column(DateTime(timezone=True))
+    cancelled_by_id = Column(UUID(as_uuid=True), ForeignKey("users.id"))  # Who cancelled
+    cancellation_reason = Column(Text)
     
     # Relationships
     division = relationship("Division", back_populates="matches")
     player1 = relationship("User", foreign_keys=[player1_id], back_populates="player1_matches")
     player2 = relationship("User", foreign_keys=[player2_id], back_populates="player2_matches")
     winner = relationship("User", foreign_keys=[winner_id], back_populates="won_matches")
+    cancelled_by = relationship("User", foreign_keys=[cancelled_by_id], back_populates="cancelled_matches")
     scores = relationship("Score", back_populates="match")
     disputes = relationship("Dispute", back_populates="match")
 

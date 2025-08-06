@@ -54,17 +54,23 @@ class LoginRequest(BaseModel):
 # League Schemas
 class LeagueBase(BaseModel):
     name: str
+    description: Optional[str] = None
     city: str
     registration_fee: float = 50.0
 
 class LeagueCreate(LeagueBase):
     season_start: datetime
     season_end: datetime
+    registration_deadline: Optional[datetime] = None
+    max_players_per_division: int = 16
 
 class LeagueUpdate(BaseModel):
     name: Optional[str] = None
+    description: Optional[str] = None
     season_start: Optional[datetime] = None
     season_end: Optional[datetime] = None
+    registration_deadline: Optional[datetime] = None
+    max_players_per_division: Optional[int] = None
     registration_fee: Optional[float] = None
     is_active: Optional[bool] = None
 
@@ -72,6 +78,8 @@ class LeagueResponse(LeagueBase):
     id: UUID
     season_start: datetime
     season_end: datetime
+    registration_deadline: Optional[datetime] = None
+    max_players_per_division: int
     is_active: bool
     created_at: datetime
 
@@ -103,34 +111,52 @@ class DivisionResponse(DivisionBase):
         from_attributes = True
 
 # Match Schemas
-class MatchBase(BaseModel):
-    match_type: MatchType = MatchType.SINGLES
-    scheduled_date: Optional[datetime] = None
-
-class MatchCreate(MatchBase):
+class MatchRequestCreate(BaseModel):
     division_id: UUID
-    player1_id: UUID
-    player2_id: UUID
+    player2_id: UUID  # Who you want to play against
+    match_type: MatchType = MatchType.SINGLES
+    proposed_date: Optional[datetime] = None
+    location_address: Optional[str] = None
+    location_notes: Optional[str] = None
+
+class MatchResponse(BaseModel):
+    accept: bool  # True to accept, False to reject
+    scheduled_date: Optional[datetime] = None  # Can propose different date
+    location_address: Optional[str] = None
+    location_notes: Optional[str] = None
 
 class MatchUpdate(BaseModel):
     scheduled_date: Optional[datetime] = None
-    status: Optional[MatchStatus] = None
+    location_address: Optional[str] = None
+    location_notes: Optional[str] = None
+
+class MatchCancel(BaseModel):
+    reason: Optional[str] = None
 
 class ScoreSubmission(BaseModel):
     score_string: str
-    winner_id: UUID
 
-class MatchResponse(MatchBase):
+class MatchDetail(BaseModel):
     id: UUID
     division_id: UUID
     player1_id: UUID
     player2_id: UUID
+    player1_name: str
+    player2_name: str
+    match_type: MatchType
+    proposed_date: Optional[datetime] = None
+    scheduled_date: Optional[datetime] = None
+    location_address: Optional[str] = None
+    location_notes: Optional[str] = None
     status: MatchStatus
     winner_id: Optional[UUID] = None
     score: Optional[str] = None
-    is_playoff: bool
     created_at: datetime
+    accepted_at: Optional[datetime] = None
     completed_at: Optional[datetime] = None
+    cancelled_at: Optional[datetime] = None
+    cancelled_by_id: Optional[UUID] = None
+    cancellation_reason: Optional[str] = None
 
     class Config:
         from_attributes = True

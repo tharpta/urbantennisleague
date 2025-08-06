@@ -7,7 +7,7 @@ import uvicorn
 from .config import settings
 from .database import engine
 from .models import Base
-from .routers import auth, leagues, matches, rankings, payments, notifications, courts
+from .routers import auth, leagues, matches, rankings, payments, notifications
 
 # Create tables on startup
 @asynccontextmanager
@@ -42,7 +42,6 @@ app.include_router(matches.router)
 app.include_router(rankings.router)
 app.include_router(payments.router)
 app.include_router(notifications.router)
-app.include_router(courts.router)
 
 # Health check endpoint
 @app.get("/health")

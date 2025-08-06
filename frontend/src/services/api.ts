@@ -59,14 +59,19 @@ export const leaguesAPI = {
 
 // Matches API
 export const matchesAPI = {
+  requestMatch: (matchData: any) => api.post('/matches/request', matchData),
+  respondToMatch: (matchId: string, response: any) => 
+    api.post(`/matches/${matchId}/respond`, response),
+  updateMatch: (matchId: string, updateData: any) => 
+    api.put(`/matches/${matchId}`, updateData),
+  cancelMatch: (matchId: string, cancelData: any) => 
+    api.post(`/matches/${matchId}/cancel`, cancelData),
+  getUserMatches: () => api.get('/matches/user/matches'),
   getDivisionMatches: (divisionId: string) => api.get(`/matches/divisions/${divisionId}/matches`),
-  getMatch: (id: string) => api.get(`/matches/${id}`),
-  createMatch: (matchData: any) => api.post('/matches', matchData),
   submitScore: (matchId: string, scoreData: any) => 
     api.post(`/matches/${matchId}/score`, scoreData),
   createDispute: (matchId: string, disputeData: any) => 
     api.post(`/matches/${matchId}/dispute`, disputeData),
-  getUserMatches: () => api.get('/matches/user/matches'),
 };
 
 // Rankings API
